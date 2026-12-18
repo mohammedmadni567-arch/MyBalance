@@ -1,0 +1,19 @@
+{
+  "name": "MyBalance",
+  "short_name": "MyBalance",
+  "description": "Classic Personal & Business Balance Manager",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#070B0A",
+  "theme_color": "#070B0A",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
