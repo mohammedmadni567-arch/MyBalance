@@ -1,0 +1,115 @@
+name: Build MyBalance APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install SVG & Image Tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin imagemagick fonts-liberation
+
+      - name: Prepare Web Files for APK
+        run: |
+          mkdir -p www
+          cp index.html style.css app.js icon.svg manifest.json www/
+
+      - name: Initialize Capacitor Android Project
+        run: |
+          npm init -y
+          npm install --no-audit --no-fund @capacitor/core@6.1.2 @capacitor/cli@6.1.2 @capacitor/android@6.1.2
+          cat << 'EOF' > capacitor.config.json
+          {
+            "appId": "com.madni.mybalance",
+            "appName": "MyBalance",
+            "webDir": "www",
+            "backgroundColor": "#070B0A",
+            "android": {
+              "backgroundColor": "#070B0A"
+            }
+          }
+          EOF
+          npx cap add android
+          npx cap sync android
+
+      - name: Apply Classic MB Icon & Dark Theme
+        run: |
+          rsvg-convert -w 512 -h 512 icon.svg -o /tmp/icon_full.png
+          convert -size 512x512 xc:"#070B0A" \( /tmp/icon_full.png -resize 390x390 \) -gravity center -composite /tmp/icon_fg.png
+          convert -size 64x64 xc:"#070B0A" /tmp/splash_dark.png
+
+          rm -f android/app/src/main/res/mipmap-*/ic_launcher*.png
+          rm -f android/app/src/main/res/mipmap-*/ic_launcher*.webp
+          rm -f android/app/src/main/res/drawable*/ic_launcher_background*
+          rm -f android/app/src/main/res/drawable*/ic_launcher_foreground*
+
+          declare -A LEGACY_SIZES=( ["mdpi"]=48 ["hdpi"]=72 ["xhdpi"]=96 ["xxhdpi"]=144 ["xxxhdpi"]=192 )
+          declare -A FG_SIZES=( ["mdpi"]=108 ["hdpi"]=162 ["xhdpi"]=216 ["xxhdpi"]=324 ["xxxhdpi"]=432 )
+
+          for dpi in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            mkdir -p "android/app/src/main/res/mipmap-${dpi}"
+            convert /tmp/icon_full.png -resize "${LEGACY_SIZES[$dpi]}x${LEGACY_SIZES[$dpi]}" "android/app/src/main/res/mipmap-${dpi}/ic_launcher.png"
+            convert /tmp/icon_full.png -resize "${LEGACY_SIZES[$dpi]}x${LEGACY_SIZES[$dpi]}" "android/app/src/main/res/mipmap-${dpi}/ic_launcher_round.png"
+            convert /tmp/icon_fg.png -resize "${FG_SIZES[$dpi]}x${FG_SIZES[$dpi]}" "android/app/src/main/res/mipmap-${dpi}/ic_launcher_foreground.png"
+          done
+
+          mkdir -p android/app/src/main/res/mipmap-anydpi-v26
+          cat << 'EOF' > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/ic_launcher_background"/>
+              <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+          </adaptive-icon>
+          EOF
+          cp android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+
+          cat << 'EOF' > android/app/src/main/res/values/ic_launcher_background.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="ic_launcher_background">#070B0A</color>
+          </resources>
+          EOF
+
+          cat << 'EOF' > android/app/src/main/res/values/colors.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="colorPrimary">#070B0A</color>
+              <color name="colorPrimaryDark">#070B0A</color>
+              <color name="colorAccent">#D4AF37</color>
+          </resources>
+          EOF
+
+          find android/app/src/main/res -name "splash.png" -exec cp /tmp/splash_dark.png {} \;
+
+      - name: Build Debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../MyBalance.apk
+
+      - name: Upload MyBalance APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MyBalance-APK
+          path: MyBalance.apk
