@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MyBalance</title>
+  <meta name="theme-color" content="#070B0A" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body data-theme="gold">
+
+  <!-- OPENING SPLASH ANIMATION -->
+  <div id="splash-screen" class="anim-classic">
+    <div class="curtain curtain-top"></div>
+    <div class="curtain curtain-bottom"></div>
+    <div class="splash-content">
+      <div class="splash-glow"></div>
+      <div class="splash-ring"></div>
+      <div class="splash-emblem">
+        <img src="icon.svg" alt="MyBalance Icon" width="112" height="112" />
+      </div>
+      <h1 class="splash-title" id="splashTitle">MyBalance</h1>
+      <div class="splash-line"></div>
+      <p class="splash-sub" id="splashSub">CLASSIC WEALTH MANAGER</p>
+    </div>
+  </div>
+
+  <!-- 4-DIGIT PIN LOCK OVERLAY -->
+  <div id="pin-lock-screen">
+    <div class="pin-box">
+      <div class="pin-logo">
+        <img src="icon.svg" alt="MB" width="64" height="64" />
+      </div>
+      <div class="pin-title" id="pinBrandTitle">MyBalance</div>
+      <div class="pin-msg" id="pinMsg">Enter 4-Digit PIN to Unlock</div>
+      <div class="pin-dots" id="pinDots">
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+      </div>
+      <div class="pin-pad">
+        <button class="pin-key" onclick="pinPress('1')">1</button>
+        <button class="pin-key" onclick="pinPress('2')">2</button>
+        <button class="pin-key" onclick="pinPress('3')">3</button>
+        <button class="pin-key" onclick="pinPress('4')">4</button>
+        <button class="pin-key" onclick="pinPress('5')">5</button>
+        <button class="pin-key" onclick="pinPress('6')">6</button>
+        <button class="pin-key" onclick="pinPress('7')">7</button>
+        <button class="pin-key" onclick="pinPress('8')">8</button>
+        <button class="pin-key" onclick="pinPress('9')">9</button>
+        <button class="pin-key muted" onclick="pinClear()">Clear</button>
+        <button class="pin-key" onclick="pinPress('0')">0</button>
+        <button class="pin-key muted" onclick="pinBackspace()">⌫</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand-wrap">
+        <div class="brand-mini-icon">
+          <img src="icon.svg" alt="MB" width="40" height="40" />
+        </div>
+        <div style="min-width:0;">
+          <div class="brand-title" id="headerTitle">MyBalance</div>
+          <div class="brand-sub" id="headerSub">CLASSIC WEALTH MANAGER</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" id="lockHeaderBtn" onclick="lockNow()" style="display:none;" title="Lock App">🔒</button>
+        <button class="icon-btn" onclick="openTxModal('income')">+ Entry</button>
+      </div>
+    </header>
+
+    <!-- TAB 1: HOME -->
+    <section id="tab-home" class="tab-view active">
+      <div class="hero-card">
+        <div class="hero-top">
+          <div class="hero-label" id="activeWalletLabel">Total Net Balance</div>
+          <div class="hero-badge" id="heroBadge">ALL WALLETS</div>
+        </div>
+        <div class="hero-amount" id="totalBalance">₹0</div>
+        <div class="hero-stats">
+          <div class="stat-pill">
+            <span>Total Income</span>
+            <strong class="text-in" id="totalIncome">₹0</strong>
+          </div>
+          <div class="stat-pill">
+            <span>Total Expense</span>
+            <strong class="text-out" id="totalExpense">₹0</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="monthly-bar">
+        <span id="monthLabel">This Month</span>
+        <div class="monthly-vals">
+          <span class="text-in" id="monthIncome">+₹0</span>
+          <span class="text-out" id="monthExpense">-₹0</span>
+        </div>
+      </div>
+
+      <div class="quick-actions">
+        <button class="action-btn primary" onclick="openTxModal('income')">
+          <span>↓</span><span>+ Income</span>
+        </button>
+        <button class="action-btn" onclick="openTxModal('expense')">
+          <span>↑</span><span>- Expense</span>
+        </button>
+        <button class="action-btn" onclick="openTransferModal()">
+          <span>⇄</span><span>Transfer</span>
+        </button>
+      </div>
+
+      <div class="section-head">
+        <h2>Wallets</h2>
+        <button class="filter-pill" onclick="switchTab('wallets')">Manage</button>
+      </div>
+      <div class="wallet-strip" id="homeWalletStrip"></div>
+
+      <div class="section-head">
+        <h2>Recent History</h2>
+      </div>
+      <div class="search-box">
+        <input type="text" id="txSearch" class="search-input" placeholder="Search category, note or amount..." oninput="onSearchTx()" />
+      </div>
+      <div class="filter-row">
+        <button class="filter-pill active" data-filter="all" onclick="setTxFilter('all', this)">All</button>
+        <button class="filter-pill" data-filter="income" onclick="setTxFilter('income', this)">Income</button>
+        <button class="filter-pill" data-filter="expense" onclick="setTxFilter('expense', this)">Expense</button>
+        <button class="filter-pill" data-filter="transfer" onclick="setTxFilter('transfer', this)">Transfer</button>
+      </div>
+      <div class="list-stack" id="txList"></div>
+    </section>
+
+    <!-- TAB 2: WALLETS -->
+    <section id="tab-wallets" class="tab-view">
+      <div class="section-head">
+        <h2>My Wallets</h2>
+        <button class="icon-btn" onclick="openWalletModal()">+ New Wallet</button>
+      </div>
+      <div class="list-stack" id="walletListFull"></div>
+    </section>
+
+    <!-- TAB 3: GOALS -->
+    <section id="tab-goals" class="tab-view">
+      <div class="section-head">
+        <h2>Savings Goals</h2>
+        <button class="icon-btn" onclick="openGoalModal()">+ New Goal</button>
+      </div>
+      <div class="list-stack" id="goalList"></div>
+    </section>
+
+    <!-- TAB 4: CUSTOMIZE & SETTINGS -->
+    <section id="tab-customize" class="tab-view">
+      <div class="panel-box">
+        <h3>Brand & Opening Animation</h3>
+        <div class="field">
+          <label>App Name</label>
+          <input type="text" id="setAppName" placeholder="MyBalance" />
+        </div>
+        <div class="field">
+          <label>Tagline</label>
+          <input type="text" id="setTagline" placeholder="CLASSIC WEALTH MANAGER" />
+        </div>
+        <div class="field">
+          <label>Classic Color Theme</label>
+          <select id="setTheme">
+            <option value="gold">Obsidian Black & Metallic Gold</option>
+            <option value="emerald">Royal Emerald & Gold</option>
+            <option value="midnight">Classic Midnight Navy & Gold</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Opening Animation Style</label>
+          <select id="setAnim">
+            <option value="classic">Classic Gold Zoom & Shimmer</option>
+            <option value="curtain">Luxury Curtain Reveal</option>
+            <option value="minimal">Soft Minimal Fade</option>
+          </select>
+        </div>
+        <div class="btn-row">
+          <button class="btn-gold" onclick="saveSettings()">Save Changes</button>
+          <button class="btn-outline" onclick="replaySplash()">Test Animation</button>
+        </div>
+      </div>
+
+      <div class="panel-box">
+        <h3>App Security (4-Digit PIN Lock)</h3>
+        <p class="panel-desc" id="pinStatusText">PIN Lock is currently OFF.</p>
+        <div class="field">
+          <label>Set or Change 4-Digit PIN</label>
+          <input type="password" id="setPinInput" maxlength="4" inputmode="numeric" placeholder="e.g. 1234" />
+        </div>
+        <div class="btn-row">
+          <button class="btn-gold" onclick="savePinSetting()">Save PIN</button>
+          <button class="btn-outline" onclick="removePinSetting()">Remove PIN</button>
+        </div>
+      </div>
+
+      <div class="panel-box">
+        <h3>Classic App Icon Export</h3>
+        <p class="panel-desc">
+          Classic MB icon ko 512×512 HD PNG mein download karen (GitHub ya Android icon ke liye).
+        </p>
+        <button class="btn-outline" onclick="downloadClassicIconPNG()">Download Classic Icon (512px PNG)</button>
+      </div>
+
+      <div class="panel-box">
+        <h3>Reports & Data Backup</h3>
+        <button class="btn-outline" style="margin-bottom:10px;" onclick="exportCSV()">Export Excel / CSV Report</button>
+        <div class="btn-row" style="margin-bottom:10px;">
+          <button class="btn-outline" onclick="exportBackup()">JSON Backup</button>
+          <button class="btn-outline" onclick="document.getElementById('importFile').click()">Restore Backup</button>
+        </div>
+        <input type="file" id="importFile" accept=".json" style="display:none" onchange="importBackup(event)" />
+        <button class="btn-danger" onclick="resetAllData()">Reset All Data</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- BOTTOM NAVIGATION -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" data-tab="home" onclick="switchTab('home')">
+      <span class="nav-ico">◈</span><span>Home</span>
+    </button>
+    <button class="nav-item" data-tab="wallets" onclick="switchTab('wallets')">
+      <span class="nav-ico">❖</span><span>Wallets</span>
+    </button>
+    <button class="nav-item" data-tab="goals" onclick="switchTab('goals')">
+      <span class="nav-ico">◎</span><span>Goals</span>
+    </button>
+    <button class="nav-item" data-tab="customize" onclick="switchTab('customize')">
+      <span class="nav-ico">⚙</span><span>Customize</span>
+    </button>
+  </nav>
+
+  <!-- MODAL: ADD / EDIT TRANSACTION -->
+  <div class="modal-backdrop" id="txModal">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3 id="txModalTitle">Add Entry</h3>
+        <button class="close-btn" onclick="closeModal('txModal')">×</button>
+      </div>
+      <input type="hidden" id="txEditId" />
+      <div class="type-switch">
+        <button class="type-btn" id="btnTypeIn" onclick="setModalType('income')">+ Income</button>
+        <button class="type-btn" id="btnTypeOut" onclick="setModalType('expense')">- Expense</button>
+      </div>
+      <div class="field">
+        <label>Amount (₹)</label>
+        <input type="number" id="txAmount" placeholder="0" inputmode="decimal" />
+      </div>
+      <div class="field">
+        <label>Wallet</label>
+        <select id="txWallet"></select>
+      </div>
+      <div class="field">
+        <label>Category / Title</label>
+        <input type="text" id="txCategory" placeholder="e.g. Attar Sale, Stock, Food, Freelance" />
+      </div>
+      <div class="field">
+        <label>Date</label>
+        <input type="date" id="txDate" />
+      </div>
+      <div class="field">
+        <label>Note (Optional)</label>
+        <input type="text" id="txNote" placeholder="Short detail..." />
+      </div>
+      <button class="btn-gold" onclick="saveTransaction()">Save Entry</button>
+    </div>
+  </div>
+
+  <!-- MODAL: TRANSFER -->
+  <div class="modal-backdrop" id="transferModal">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3>Transfer Between Wallets</h3>
+        <button class="close-btn" onclick="closeModal('transferModal')">×</button>
+      </div>
+      <div class="field">
+        <label>From Wallet</label>
+        <select id="trFrom"></select>
+      </div>
+      <div class="field">
+        <label>To Wallet</label>
+        <select id="trTo"></select>
+      </div>
+      <div class="field">
+        <label>Amount (₹)</label>
+        <input type="number" id="trAmount" placeholder="0" inputmode="decimal" />
+      </div>
+      <div class="field">
+        <label>Note</label>
+        <input type="text" id="trNote" placeholder="e.g. Profit to Savings" />
+      </div>
+      <button class="btn-gold" onclick="saveTransfer()">Transfer Now</button>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD / EDIT WALLET -->
+  <div class="modal-backdrop" id="walletModal">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3 id="walletModalTitle">Create New Wallet</h3>
+        <button class="close-btn" onclick="closeModal('walletModal')">×</button>
+      </div>
+      <input type="hidden" id="wEditId" />
+      <div class="field">
+        <label>Wallet Name</label>
+        <input type="text" id="wName" placeholder="e.g. Cash Box, Bank, Freelance" />
+      </div>
+      <div class="field">
+        <label>Icon (Emoji)</label>
+        <input type="text" id="wIcon" value="💼" maxlength="4" />
+      </div>
+      <div class="field">
+        <label>Opening Balance (₹)</label>
+        <input type="number" id="wInit" value="0" inputmode="decimal" />
+      </div>
+      <button class="btn-gold" onclick="saveWallet()">Save Wallet</button>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD GOAL -->
+  <div class="modal-backdrop" id="goalModal">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3>New Savings Goal</h3>
+        <button class="close-btn" onclick="closeModal('goalModal')">×</button>
+      </div>
+      <div class="field">
+        <label>Goal Name</label>
+        <input type="text" id="gName" placeholder="e.g. New Stock, Setup Upgrade" />
+      </div>
+      <div class="field">
+        <label>Target Amount (₹)</label>
+        <input type="number" id="gTarget" placeholder="10000" inputmode="decimal" />
+      </div>
+      <button class="btn-gold" onclick="saveGoal()">Create Goal</button>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD TO GOAL -->
+  <div class="modal-backdrop" id="goalAddModal">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3 id="goalAddTitle">Add Savings</h3>
+        <button class="close-btn" onclick="closeModal('goalAddModal')">×</button>
+      </div>
+      <input type="hidden" id="goalAddId" />
+      <div class="field">
+        <label>Amount to Add (₹)</label>
+        <input type="number" id="goalAddAmount" placeholder="500" inputmode="decimal" />
+      </div>
+      <div class="field">
+        <label>Deduct From Wallet (Optional)</label>
+        <select id="goalAddWallet"></select>
+      </div>
+      <button class="btn-gold" onclick="confirmAddToGoal()">Add to Goal</button>
+    </div>
+  </div>
+
+  <div id="toast">Saved!</div>
+  <script src="app.js"></script>
+</body>
+</html>
